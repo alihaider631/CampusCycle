@@ -4,28 +4,39 @@
 .env.*
 !.env.example
 
-# Python virtual environment
+# Python virtual environments
 venv/
 .venv/
+env/
 
 # Python cache
 __pycache__/
 *.py[cod]
+*.pyo
 
-# Jupyter files
+# Jupyter
 .ipynb_checkpoints/
 
 # Node dependencies
 node_modules/
+**/node_modules/
 
-# Build output
+# Build outputs
 dist/
 build/
+**/dist/
+**/build/
 
-# Environment and editor files
+# Editor and operating system
 .vscode/
+.idea/
 .DS_Store
+Thumbs.db
 
 # Logs
 *.log
-frontend/
+npm-debug.log*
+
+# Temporary files
+*.tmp
+*.bak
