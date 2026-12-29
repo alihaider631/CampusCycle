@@ -388,13 +388,13 @@ function App() {
   const [totalRecords, setTotalRecords] = useState(0);
 
   // Working Day and Weekend are calculated automatically.
-  // They are still sent to the model because it requires both features.
+  // Both temperature inputs preserve raw text while typing.
   const [predictionInputs, setPredictionInputs] = useState({
     season: 2,
     holiday: 0,
     weather: 1,
-    temp: 25,
-    atemp: 27,
+    temp: "25",
+    atemp: "27",
     humidity: 50,
     windspeed: 10,
     year: 2012,
@@ -647,17 +647,30 @@ function App() {
       )
     : null;
 
+  // Preserve both temperature values as text while typing.
+  // Other numeric inputs continue to be converted to numbers.
   const handleInputChange = (event) => {
     const { name, value } = event.target;
 
     setPredictionInputs((previous) => ({
       ...previous,
-      [name]: Number(value)
+      [name]:
+        name === "temp" || name === "atemp"
+          ? value
+          : Number(value)
     }));
+
+    setPrediction(null);
+    setPredictionError("");
   };
 
   const handleNumericBlur = (event) => {
     const { name, value } = event.target;
+
+    // Preserve both temperature fields as text.
+    if (name === "temp" || name === "atemp") {
+      return;
+    }
 
     if (value === "") {
       event.target.value = "0";
@@ -681,13 +694,49 @@ function App() {
   };
 
   const handlePrediction = async () => {
-    setPredicting(true);
-    setPredictionError("");
     setPrediction(null);
+    setPredictionError("");
+
+    const temperatureText = String(predictionInputs.temp).trim();
+    const feelingTemperatureText = String(predictionInputs.atemp).trim();
+
+    const temperature = Number(temperatureText);
+    const feelingTemperature = Number(feelingTemperatureText);
+
+    // Actual Temperature must be within the supported range of 0°C to 41°C.
+    if (
+      temperatureText === "" ||
+      temperatureText === "-" ||
+      !Number.isFinite(temperature) ||
+      temperature < 0 ||
+      temperature > 41
+    ) {
+      setPredictionError(
+        "Prediction unavailable. Temperature must be between 0°C and 41°C."
+      );
+      return;
+    }
+
+    // Feeling Temperature must be a valid numeric value.
+    // Negative values are allowed.
+    if (
+      feelingTemperatureText === "" ||
+      feelingTemperatureText === "-" ||
+      !Number.isFinite(feelingTemperature)
+    ) {
+      setPredictionError(
+        "Please enter a valid Feeling Temperature."
+      );
+      return;
+    }
+
+    setPredicting(true);
 
     try {
       const predictionPayload = {
         ...predictionInputs,
+        temp: temperature,
+        atemp: feelingTemperature,
         workingday: calculatedWorkingDay,
         is_weekend: calculatedWeekend
       };
@@ -874,7 +923,6 @@ function App() {
 
       <main className="main-content">
 
-        {/* Main CampusCycle dashboard header - KEEP THIS */}
         <header className="topbar" id="dashboard">
           <div>
             <p className="eyebrow">
@@ -893,7 +941,6 @@ function App() {
           </span>
         </header>
 
-        {/* Dashboard Filters */}
         <section
           className="panel"
           style={{ marginBottom: "25px" }}
@@ -1020,7 +1067,6 @@ function App() {
           </p>
         </section>
 
-        {/* CampusCycle description */}
         <section
           className="panel"
           style={{
@@ -1114,7 +1160,6 @@ function App() {
           </div>
         </section>
 
-        {/* KPI Cards */}
         <section className="kpi-grid">
 
           <div className="kpi-card">
@@ -1147,7 +1192,6 @@ function App() {
 
         <section id="analytics">
 
-          {/* Chart 1: Hourly Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1190,7 +1234,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 2: Seasonal Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1240,7 +1283,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 3: Weather Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1308,7 +1350,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 4: Weekly Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1348,7 +1389,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 5: Monthly Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1417,7 +1457,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 6: Temperature Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1460,7 +1499,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 7: Humidity Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1503,7 +1541,6 @@ function App() {
             </ResponsiveContainer>
           </div>
 
-          {/* Chart 8: Windspeed Demand */}
           <div className="panel chart-panel">
             <div className="panel-heading">
               <div>
@@ -1867,22 +1904,30 @@ function App() {
             <label>
               Temperature (°C)
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 name="temp"
                 value={predictionInputs.temp}
                 onChange={handleInputChange}
                 onBlur={handleNumericBlur}
+                placeholder="Enter temperature (0 to 41)"
               />
+
+              <small style={{ color: "#a6b2c3", display: "block", marginTop: "5px" }}>
+                Valid prediction range: 0°C to 41°C
+              </small>
             </label>
 
             <label>
               Feeling Temperature (°C)
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 name="atemp"
                 value={predictionInputs.atemp}
                 onChange={handleInputChange}
                 onBlur={handleNumericBlur}
+                placeholder="Enter feeling temperature"
               />
             </label>
 
@@ -1997,7 +2042,9 @@ function App() {
           )}
 
           {predictionError && (
-            <p className="error">{predictionError}</p>
+            <p className="error" style={{ marginTop: "15px" }}>
+              {predictionError}
+            </p>
           )}
         </section>
 
