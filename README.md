@@ -1,312 +1,297 @@
+# CampusCycle – Smart Bicycle Demand Intelligence System
 
+An end-to-end data science web application that analyzes bicycle-sharing demand, visualizes rental patterns, predicts rental demand using Machine Learning, and answers bicycle-mobility questions through an AI-powered knowledge assistant.
 
-# CampusCycle — Smart Bicycle Demand Intelligence System
+## Live Application
 
-CampusCycle is a data-driven bicycle demand intelligence system developed to analyze bicycle rental patterns, predict future rental demand, and support better bicycle-sharing and campus mobility planning.
+- **Frontend:** https://campus-cycle-beige.vercel.app/
+- **Backend API:** https://campuscycle-production-152cac2d.up.railway.app
+- **API Documentation:** https://campuscycle-production-152cac2d.up.railway.app/docs
+- **GitHub Repository:** https://github.com/alihaider631/CampusCycle
 
-The project combines Exploratory Data Analysis (EDA), Machine Learning, an interactive React dashboard, a FastAPI backend, and a Retrieval-Augmented Generation (RAG) AI research assistant.
+## Project Overview
 
-## 1. Project Objectives
+CampusCycle uses historical bicycle-sharing data to understand how time, weather, seasons, and calendar conditions influence rental demand.
 
-- Analyze historical bicycle rental demand.
-- Identify hourly, daily, monthly and seasonal demand patterns.
-- Understand how weather and environmental conditions relate to bicycle rentals.
-- Predict bicycle rental demand using Machine Learning.
-- Provide an interactive dashboard for exploring rental data.
-- Develop an AI assistant that answers bicycle-sharing and cycling infrastructure questions using research documents.
+The application provides an interactive dashboard, machine-learning predictions, and a Retrieval-Augmented Generation (RAG) assistant for bicycle-sharing and urban mobility knowledge.
 
-## 2. Main Features
+## Key Features
 
-### Interactive Dashboard
-- Total rental statistics and demand KPIs.
-- Interactive demand visualizations.
-- Global filters for year, season and date range.
-- Hourly, seasonal, weather-based and weekday analysis.
-- Monthly, temperature, humidity and windspeed analysis.
+### 1. Exploratory Data Analysis
+- Data inspection and preprocessing.
+- Hourly, daily, monthly, and seasonal demand analysis.
+- Weather and temperature impact analysis.
+- Correlation analysis.
+- Ten analytical visualizations using Matplotlib and Seaborn.
 
-### Rental Records
-- Search individual rental records.
-- Sort records by different columns.
-- Paginated data table.
-- Filter records using dashboard filters.
+### 2. Interactive Dashboard
+- Key performance indicators.
+- Interactive demand charts.
+- Weather and seasonal comparisons.
+- Searchable and sortable rental records.
+- Data exploration through React and Recharts.
 
-### Machine Learning Prediction
+### 3. Machine Learning
 - Linear Regression model.
-- Bicycle rental demand prediction.
-- User-defined weather and environmental conditions.
-- Estimated rental count based on selected inputs.
+- Dummy Regressor baseline.
+- Feature engineering and categorical encoding.
+- Model evaluation using MAE, RMSE, and R².
+- Interactive demand prediction.
 
-### CampusCycle AI Assistant
+### 4. AI Knowledge Assistant
 - Retrieval-Augmented Generation (RAG).
-- Document-based information retrieval.
-- Sentence Transformer embeddings.
+- Sentence Transformers embeddings.
 - FAISS vector database.
-- Google Gemini API for generating answers.
-- Research-based responses with document references.
+- Google Gemini API.
+- Answers supported by retrieved document references.
 
-## 3. Technologies Used
+### 5. REST API
+- FastAPI backend.
+- Data analytics endpoints.
+- Machine-learning prediction endpoint.
+- AI question-answering endpoint.
+- Interactive API documentation.
 
-| Component | Technologies |
+### 6. Docker Support
+- Backend Dockerfile.
+- Frontend Dockerfile.
+- Docker Compose configuration.
+- CPU-only PyTorch installation.
+- Separate frontend and backend containers.
+
+## Technology Stack
+
+| Area | Technologies |
 |---|---|
-| Programming | Python |
+| Programming | Python, JavaScript |
 | Data Analysis | Pandas, NumPy |
 | Visualization | Matplotlib, Seaborn |
 | Machine Learning | Scikit-learn |
 | Frontend | React, Vite |
 | Charts | Recharts |
 | Backend | FastAPI |
-| API Validation | Pydantic |
-| AI Model | Google Gemini |
+| AI | Google Gemini |
 | Embeddings | Sentence Transformers |
-| Vector Database | FAISS |
+| Vector Search | FAISS |
+| Containerization | Docker, Docker Compose |
 | Deployment | Vercel, Railway |
 | Version Control | Git, GitHub |
 
-## 4. Machine Learning
+## Machine Learning Results
 
-The project uses Linear Regression to estimate bicycle rental demand.
+The project compares a Dummy Regressor baseline with Linear Regression.
 
-A Dummy Regressor is used as the baseline model for comparison.
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Dummy Regressor | 176.58 | 233.93 | -0.1558 |
+| Linear Regression | 98.38 | 131.27 | 0.6361 |
 
-### Model Evaluation Results
+Linear Regression improves prediction error compared with the baseline.
 
-| Metric | Baseline | Linear Regression |
-|---|---:|---:|
-| MAE | 176.58 | 98.38 |
-| RMSE | 233.93 | 131.27 |
-| R² Score | -0.1558 | 0.6361 |
+The reported evaluation uses an 80/20 split. See the training implementation for the exact splitting procedure.
 
-The Linear Regression model achieved a 44.3% reduction in Mean Absolute Error compared with the baseline.
+## Exploratory Data Analysis Findings
 
-An 80/20 chronological train-test split was used.
+Some important findings include:
 
-The model uses environmental, calendar and time-based features. The target components `casual` and `registered` are excluded from the input features to prevent target leakage.
+- Peak rental demand occurs around 5 PM.
+- Early morning hours have considerably lower demand.
+- Fall has the highest average seasonal demand.
+- Temperature has a positive relationship with rentals.
+- Humidity has a negative relationship with rentals.
+- Clear weather has higher average rental demand than other weather conditions.
 
-## 5. Exploratory Data Analysis
-
-The project includes ten major visualizations:
-
-1. Hourly bicycle rental demand.
-2. Seasonal bicycle rental demand.
-3. Working day versus non-working day demand.
-4. Weather-based demand.
-5. Weekday demand.
-6. Monthly demand.
-7. Temperature-based demand.
-8. Humidity-based demand.
-9. Windspeed-based demand.
-10. Correlation heatmap.
-
-### Key Findings
-
-- Bicycle rental demand reaches its highest average level during the evening rush hour.
-- Demand varies considerably across seasons.
-- Warmer months generally show higher rental demand.
-- Temperature has a positive relationship with rental demand.
-- Humidity has a negative relationship with rental demand.
-- Weather conditions are associated with differences in rental behavior.
-
-Visualization images are stored in the project's visualization folder.
-
-## 6. Project Structure
+## Project Structure
 
 ```text
 CampusCycle/
 │
 ├── backend/
-│   └── backend/
-│       ├── main.py
-│       └── rag.py
+│   ├── main.py
+│   ├── rag.py
+│   ├── requirements.txt
+│   └── Dockerfile
 │
 ├── data/
-│   ├── train.csv
-│   ├── test.csv
-│   ├── processed_train.csv
-│   └── processed_test.csv
-│
-├── document/
-│   └── Research and reference documents
-│
+├── documents/
 ├── frontend-react/
-│   ├── public/
 │   ├── src/
-│   │   ├── App.jsx
-│   │   ├── App.css
-│   │   ├── index.css
-│   │   └── main.jsx
-│   └── package.json
+│   ├── public/
+│   └── Dockerfile
 │
 ├── models/
-│   ├── linear_regression_model.pkl
-│   ├── model_features.pkl
-│   ├── campuscycle_faiss.index
-│   └── rag_chunks.json
-│
 ├── reports/
-│   └── eda_findings.md
-│
 ├── src/
-│   ├── dataset_inspection.py
-│   ├── data_preparation.py
-│   ├── test_data_preparation.py
-│   ├── eda.py
-│   ├── train_model.py
-│   ├── test_saved_model.py
-│   └── RAG development scripts
+├── visualizations/
 │
-├── visualisations/
-│   └── EDA visualization images
-│
+├── docker-compose.yml
+├── requirements.txt
 ├── .env.example
 ├── .gitignore
-├── requirements.txt
 └── README.md
 ```
 
-*Note: The structure above describes the main project components. Individual filenames and folder names should match the actual repository.*
+## Local Installation
 
-## 7. Installation and Setup
-
-### Requirements
+### Prerequisites
 
 - Python 3.11
-- Node.js and npm
+- Node.js
+- npm
 - Git
 
-### Clone the Repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/alihaider631/CampusCycle.git
-
 cd CampusCycle
 ```
 
-### Backend Setup
+### 2. Configure Environment Variables
 
-Create and activate a virtual environment:
+Create a `.env` file in the project root:
 
-```bash
-python -m venv venv
-
-venv\Scripts\activate
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
-Install Python dependencies:
+Never upload your actual API key to GitHub.
+
+### 3. Install Backend Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Create a `.env` file in the project root and configure:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-```
-
-Start the backend from the project root:
+### 4. Start the Backend
 
 ```bash
 uvicorn backend.main:app --reload
 ```
 
-Backend documentation:
+Backend:
+
+http://127.0.0.1:8000
+
+API documentation:
 
 http://127.0.0.1:8000/docs
 
-### Frontend Setup
+### 5. Start the Frontend
 
-Navigate to the React frontend:
+Open another terminal:
 
 ```bash
 cd frontend-react
-```
-
-Install dependencies:
-
-```bash
 npm install
-```
-
-Configure the frontend environment variable in `.env`:
-
-```env
-VITE_API_URL=http://127.0.0.1:8000
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-## 8. API Endpoints
+## Docker Setup
 
-The FastAPI backend provides endpoints for:
+Docker Compose allows the frontend and backend to run together in containers.
+
+### Prerequisites
+
+- Docker Desktop
+- Docker Compose
+
+### 1. Configure Environment
+
+Make sure the root `.env` file contains:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+```
+
+### 2. Build the Containers
+
+From the project root:
+
+```bash
+docker compose build
+```
+
+### 3. Start the Application
+
+```bash
+docker compose up -d
+```
+
+### 4. Access the Application
+
+| Service | Local URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8000 |
+| API Documentation | http://localhost:8000/docs |
+| Health Check | http://localhost:8000/health |
+
+### 5. Check Running Containers
+
+```bash
+docker compose ps
+```
+
+### 6. View Logs
+
+```bash
+docker compose logs -f
+```
+
+### 7. Stop Containers
+
+```bash
+docker compose down
+```
+
+## API Endpoints
+
+The backend provides endpoints for:
 
 | Endpoint | Purpose |
 |---|---|
-| `/` | API information |
-| `/health` | Backend health check |
-| `/summary` | Dashboard statistics |
-| `/hourly-demand` | Hourly demand |
-| `/seasonal-demand` | Seasonal demand |
+| `/` | API root |
+| `/health` | Backend health |
+| `/summary` | Overall dataset summary |
+| `/hourly-demand` | Hourly rental analysis |
+| `/seasonal-demand` | Seasonal analysis |
 | `/weather-demand` | Weather analysis |
 | `/weekday-demand` | Weekday analysis |
 | `/monthly-demand` | Monthly analysis |
 | `/temperature-demand` | Temperature analysis |
 | `/humidity-demand` | Humidity analysis |
-| `/windspeed-demand` | Windspeed analysis |
-| `/rental-records` | Searchable rental records |
-| `/predict` | Machine Learning predictions |
-| `/ask` | AI assistant |
+| `/windspeed-demand` | Wind-speed analysis |
+| `/rental-records` | Rental records |
+| `/predict` | Demand prediction |
+| `/ask` | AI knowledge assistant |
 
-Dashboard endpoints support relevant filters where applicable.
+For request parameters and response schemas, visit the interactive Swagger documentation.
 
-## 9. Deployment
+## Environment Variables
 
-CampusCycle is deployed using:
+| Variable | Description |
+|---|---|
+| `GEMINI_API_KEY` | Google Gemini API key |
+| `VITE_API_URL` | Backend API URL used by the frontend |
 
-- **Frontend:** Vercel
-- **Backend:** Railway
+## Security
 
-Live application:
+- Environment variables are stored locally.
+- `.env` is excluded through `.gitignore`.
+- `.env.example` provides a configuration template.
+- API keys should never be committed to the repository.
 
-https://campus-cycle-beige.vercel.app/
+## Future Improvements
 
-Backend API:
+- Additional prediction models.
+- Improved demand forecasting.
+- More advanced mobility analytics.
+- Expanded domain knowledge base.
+- Enhanced dashboard functionality.
 
-https://campuscycle-production-152cac2d.up.railway.app/
+## Author
 
-API documentation:
+Developed as an individual Introduction to Data Science semester project.
 
-https://campuscycle-production-152cac2d.up.railway.app/docs
-
-## 10. Security
-
-- API credentials are configured using environment variables.
-- Secret keys should not be committed to GitHub.
-- The `.env` file should remain excluded from version control.
-- The `.env.example` file provides an example configuration without exposing actual credentials.
-
-## 11. Future Improvements
-
-- Explore additional Machine Learning algorithms.
-- Improve prediction accuracy through feature engineering.
-- Add more research documents to the RAG knowledge base.
-- Expand campus-specific bicycle infrastructure analysis.
-- Introduce additional dashboard visualizations and filters.
-
-## 12. Author and Project
-
-**Project:** CampusCycle — Smart Bicycle Demand Intelligence System
-
-**GitHub Repository:**  
-https://github.com/alihaider631/CampusCycle
-
-**Live Application:**  
-https://campus-cycle-beige.vercel.app/
-
----
-
-*Developed as an Introduction to Data Science academic project.*
-
+**CampusCycle – Smart Bicycle Demand Intelligence System**
