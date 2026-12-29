@@ -1,0 +1,16 @@
+
+fastapi
+uvicorn[standard]
+pydantic
+pandas
+numpy
+matplotlib
+seaborn
+scikit-learn
+joblib
+python-dotenv
+sentence-transformers
+faiss-cpu
+google-genai
+google-generativeai
+pypdf
