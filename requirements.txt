@@ -9,8 +9,5 @@ seaborn
 scikit-learn
 joblib
 python-dotenv
-sentence-transformers
-faiss-cpu
 google-genai
-google-generativeai
 pypdf
