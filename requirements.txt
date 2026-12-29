@@ -11,3 +11,5 @@ joblib
 python-dotenv
 google-genai
 pypdf
+sentence-transformers
+faiss-cpu
