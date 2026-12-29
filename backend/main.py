@@ -1,15 +1,21 @@
 
 import re
 from datetime import date
+from pathlib import Path
 
+import joblib
+import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import pandas as pd
-import joblib
 
 from backend.rag import ask_question
 
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = BASE_DIR / "data" / "processed_train.csv"
+MODEL_PATH = BASE_DIR / "models" / "linear_regression_model.pkl"
+FEATURES_PATH = BASE_DIR / "models" / "model_features.pkl"
 
 app = FastAPI(
     title="CampusCycle API",
@@ -20,6 +26,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://campus-cycle-beige.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:5174",
@@ -30,8 +37,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model = joblib.load("models/linear_regression_model.pkl")
-model_features = joblib.load("models/model_features.pkl")
+model = joblib.load(MODEL_PATH)
+model_features = joblib.load(FEATURES_PATH)
 
 
 class PredictionInput(BaseModel):
@@ -60,7 +67,13 @@ def load_filtered_data(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = pd.read_csv("data/processed_train.csv")
+    if not DATA_PATH.exists():
+        raise HTTPException(
+            status_code=500,
+            detail="CampusCycle dataset file is missing."
+        )
+
+    data = pd.read_csv(DATA_PATH)
     data["datetime"] = pd.to_datetime(data["datetime"])
 
     if start_date and end_date and start_date > end_date:
@@ -81,14 +94,10 @@ def load_filtered_data(
         data = data[data["season"] == season]
 
     if start_date is not None:
-        data = data[
-            data["datetime"].dt.date >= start_date
-        ]
+        data = data[data["datetime"].dt.date >= start_date]
 
     if end_date is not None:
-        data = data[
-            data["datetime"].dt.date <= end_date
-        ]
+        data = data[data["datetime"].dt.date <= end_date]
 
     return data
 
@@ -98,13 +107,8 @@ def answer_dataset_question(question: str):
 
     average_words = ["average", "mean"]
     rental_words = [
-        "rental",
-        "rentals",
-        "bicycle",
-        "bicycles",
-        "bike",
-        "bikes",
-        "demand"
+        "rental", "rentals", "bicycle",
+        "bicycles", "bike", "bikes", "demand"
     ]
 
     asks_for_average = any(
@@ -132,10 +136,7 @@ def answer_dataset_question(question: str):
     selected_season_name = None
 
     for season_name, season_number in season_names.items():
-        if re.search(
-            rf"\b{season_name}\b",
-            question_lower
-        ):
+        if re.search(rf"\b{season_name}\b", question_lower):
             selected_season = season_number
             selected_season_name = (
                 "Fall" if season_name == "autumn"
@@ -159,10 +160,7 @@ def answer_dataset_question(question: str):
             f"{selected_season_name} {selected_year}."
         )
 
-    average_rentals = round(
-        float(data["count"].mean()),
-        2
-    )
+    average_rentals = round(float(data["count"].mean()), 2)
 
     return (
         f"During {selected_season_name} {selected_year}, "
@@ -194,9 +192,7 @@ def get_summary(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
     if data.empty:
         return {
@@ -211,18 +207,13 @@ def get_summary(
         }
 
     total_rentals = int(data["count"].sum())
-
-    average_hourly_rentals = round(
-        float(data["count"].mean()), 2
-    )
+    average_hourly_rentals = round(float(data["count"].mean()), 2)
 
     daily_rentals = data.groupby(
         data["datetime"].dt.date
     )["count"].sum()
 
-    average_daily_rentals = round(
-        float(daily_rentals.mean()), 2
-    )
+    average_daily_rentals = round(float(daily_rentals.mean()), 2)
 
     hourly_demand = data.groupby("hour")["count"].mean()
     peak_hour = int(hourly_demand.idxmax())
@@ -246,20 +237,15 @@ def get_hourly_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
-    hourly_demand = (
+    result = (
         data.groupby("hour")["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    hourly_demand.columns = ["hour", "average_rentals"]
-
-    return hourly_demand.to_dict(orient="records")
+    result.columns = ["hour", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/seasonal-demand")
@@ -269,31 +255,22 @@ def get_seasonal_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
-    seasonal_demand = (
+    result = (
         data.groupby("season")["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    season_names = {
+    result["season"] = result["season"].map({
         1: "Spring",
         2: "Summer",
         3: "Fall",
         4: "Winter"
-    }
+    })
 
-    seasonal_demand["season"] = seasonal_demand["season"].map(
-        season_names
-    )
-
-    seasonal_demand.columns = ["season", "average_rentals"]
-
-    return seasonal_demand.to_dict(orient="records")
+    result.columns = ["season", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/weather-demand")
@@ -303,31 +280,22 @@ def get_weather_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
-    weather_demand = (
+    result = (
         data.groupby("weather")["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    weather_names = {
+    result["weather"] = result["weather"].map({
         1: "Clear",
         2: "Mist / Cloudy",
         3: "Light Rain / Snow",
         4: "Heavy Rain / Snow"
-    }
+    })
 
-    weather_demand["weather"] = weather_demand["weather"].map(
-        weather_names
-    )
-
-    weather_demand.columns = ["weather", "average_rentals"]
-
-    return weather_demand.to_dict(orient="records")
+    result.columns = ["weather", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/weekday-demand")
@@ -337,18 +305,14 @@ def get_weekday_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
-    weekday_demand = (
+    result = (
         data.groupby("weekday")["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    weekday_names = {
+    result["weekday"] = result["weekday"].map({
         0: "Sunday",
         1: "Monday",
         2: "Tuesday",
@@ -356,15 +320,10 @@ def get_weekday_demand(
         4: "Thursday",
         5: "Friday",
         6: "Saturday"
-    }
+    })
 
-    weekday_demand["weekday"] = weekday_demand["weekday"].map(
-        weekday_names
-    )
-
-    weekday_demand.columns = ["weekday", "average_rentals"]
-
-    return weekday_demand.to_dict(orient="records")
+    result.columns = ["weekday", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/monthly-demand")
@@ -374,18 +333,14 @@ def get_monthly_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
-    monthly_demand = (
+    result = (
         data.groupby("month")["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    month_names = {
+    result["month"] = result["month"].map({
         1: "January",
         2: "February",
         3: "March",
@@ -398,15 +353,10 @@ def get_monthly_demand(
         10: "October",
         11: "November",
         12: "December"
-    }
+    })
 
-    monthly_demand["month"] = monthly_demand["month"].map(
-        month_names
-    )
-
-    monthly_demand.columns = ["month", "average_rentals"]
-
-    return monthly_demand.to_dict(orient="records")
+    result.columns = ["month", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/temperature-demand")
@@ -416,42 +366,24 @@ def get_temperature_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
-
+    data = load_filtered_data(year, season, start_date, end_date)
     data = data.dropna(subset=["temp", "count"]).copy()
-
-    temperature_bins = [0, 10, 20, 30, 41.1]
-
-    temperature_labels = [
-        "0–10°C",
-        "10–20°C",
-        "20–30°C",
-        "30–41°C"
-    ]
 
     data["temperature_range"] = pd.cut(
         data["temp"],
-        bins=temperature_bins,
-        labels=temperature_labels,
+        bins=[0, 10, 20, 30, 41.1],
+        labels=["0–10°C", "10–20°C", "20–30°C", "30–41°C"],
         include_lowest=True
     )
 
-    temperature_demand = (
+    result = (
         data.dropna(subset=["temperature_range"])
         .groupby("temperature_range", observed=True)["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    temperature_demand.columns = [
-        "temperature_range",
-        "average_rentals"
-    ]
-
-    return temperature_demand.to_dict(orient="records")
+    result.columns = ["temperature_range", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/humidity-demand")
@@ -461,43 +393,27 @@ def get_humidity_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
-
+    data = load_filtered_data(year, season, start_date, end_date)
     data = data.dropna(subset=["humidity", "count"]).copy()
-
-    humidity_bins = [0, 20, 40, 60, 80, 100]
-
-    humidity_labels = [
-        "0–20%",
-        "20–40%",
-        "40–60%",
-        "60–80%",
-        "80–100%"
-    ]
 
     data["humidity_range"] = pd.cut(
         data["humidity"],
-        bins=humidity_bins,
-        labels=humidity_labels,
+        bins=[0, 20, 40, 60, 80, 100],
+        labels=[
+            "0–20%", "20–40%", "40–60%",
+            "60–80%", "80–100%"
+        ],
         include_lowest=True
     )
 
-    humidity_demand = (
+    result = (
         data.dropna(subset=["humidity_range"])
         .groupby("humidity_range", observed=True)["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    humidity_demand.columns = [
-        "humidity_range",
-        "average_rentals"
-    ]
-
-    return humidity_demand.to_dict(orient="records")
+    result.columns = ["humidity_range", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/windspeed-demand")
@@ -507,43 +423,24 @@ def get_windspeed_demand(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
-
+    data = load_filtered_data(year, season, start_date, end_date)
     data = data.dropna(subset=["windspeed", "count"]).copy()
-
-    windspeed_bins = [0, 10, 20, 30, 40, 60]
-
-    windspeed_labels = [
-        "0–10",
-        "10–20",
-        "20–30",
-        "30–40",
-        "40–60"
-    ]
 
     data["windspeed_range"] = pd.cut(
         data["windspeed"],
-        bins=windspeed_bins,
-        labels=windspeed_labels,
+        bins=[0, 10, 20, 30, 40, 60],
+        labels=["0–10", "10–20", "20–30", "30–40", "40–60"],
         include_lowest=True
     )
 
-    windspeed_demand = (
+    result = (
         data.dropna(subset=["windspeed_range"])
         .groupby("windspeed_range", observed=True)["count"]
-        .mean()
-        .round(2)
-        .reset_index()
+        .mean().round(2).reset_index()
     )
 
-    windspeed_demand.columns = [
-        "windspeed_range",
-        "average_rentals"
-    ]
-
-    return windspeed_demand.to_dict(orient="records")
+    result.columns = ["windspeed_range", "average_rentals"]
+    return result.to_dict(orient="records")
 
 
 @app.get("/rental-records")
@@ -558,23 +455,12 @@ def get_rental_records(
     start_date: date | None = None,
     end_date: date | None = None
 ):
-    data = load_filtered_data(
-        year, season, start_date, end_date
-    )
+    data = load_filtered_data(year, season, start_date, end_date)
 
     allowed_columns = [
-        "datetime",
-        "season",
-        "holiday",
-        "workingday",
-        "weather",
-        "temp",
-        "atemp",
-        "humidity",
-        "windspeed",
-        "hour",
-        "weekday",
-        "count"
+        "datetime", "season", "holiday", "workingday",
+        "weather", "temp", "atemp", "humidity",
+        "windspeed", "hour", "weekday", "count"
     ]
 
     if sort_by not in allowed_columns:
@@ -586,13 +472,10 @@ def get_rental_records(
     if search:
         search_mask = data.astype(str).apply(
             lambda row: row.str.contains(
-                search,
-                case=False,
-                na=False
+                search, case=False, na=False
             ).any(),
             axis=1
         )
-
         data = data[search_mask]
 
     data = data.sort_values(
@@ -601,14 +484,11 @@ def get_rental_records(
     )
 
     total_records = len(data)
-
     page = max(1, page)
     page_size = min(max(1, page_size), 100)
 
     start = (page - 1) * page_size
-    end = start + page_size
-
-    records = data.iloc[start:end].copy()
+    records = data.iloc[start:start + page_size].copy()
 
     records["datetime"] = records["datetime"].dt.strftime(
         "%Y-%m-%d %H:%M:%S"
@@ -627,15 +507,8 @@ def predict_demand(inputs: PredictionInput):
     input_data = pd.DataFrame([inputs.model_dump()])
 
     categorical_features = [
-        "season",
-        "holiday",
-        "workingday",
-        "weather",
-        "year",
-        "month",
-        "hour",
-        "weekday",
-        "is_weekend"
+        "season", "holiday", "workingday", "weather",
+        "year", "month", "hour", "weekday", "is_weekend"
     ]
 
     input_data = pd.get_dummies(
@@ -652,8 +525,13 @@ def predict_demand(inputs: PredictionInput):
     prediction = model.predict(input_data)[0]
 
     return {
-        "predicted_bicycle_rentals": max(0, round(float(prediction))),
-        "message": "This is a machine-learning estimate, not a live rental count."
+        "predicted_bicycle_rentals": max(
+            0, round(float(prediction))
+        ),
+        "message": (
+            "This is a machine-learning estimate, "
+            "not a live rental count."
+        )
     }
 
 
