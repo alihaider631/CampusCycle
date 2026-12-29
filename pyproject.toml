@@ -1,19 +1,20 @@
-
 [project]
 name = "campuscycle-api"
 version = "1.0.0"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "fastapi",
+    "uvicorn[standard]",
     "pydantic",
     "pandas",
     "numpy",
+    "matplotlib",
+    "seaborn",
     "scikit-learn",
     "joblib",
     "python-dotenv",
-    "sentence-transformers",
-    "faiss-cpu",
-    "google-genai"
+    "google-genai",
+    "pypdf"
 ]
 
 [tool.vercel]
