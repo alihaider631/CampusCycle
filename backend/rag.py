@@ -1,6 +1,9 @@
 
 import os
 import json
+from pathlib import Path
+from functools import lru_cache
+
 import faiss
 import numpy as np
 
@@ -9,21 +12,32 @@ from google import genai
 from sentence_transformers import SentenceTransformer
 
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-api_key = os.getenv("GEMINI_API_KEY")
+load_dotenv(BASE_DIR / ".env")
 
-if not api_key:
-    raise ValueError("Gemini API key is not configured.")
 
-client = genai.Client(api_key=api_key)
+@lru_cache(maxsize=1)
+def load_rag_resources():
 
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+    api_key = os.getenv("GEMINI_API_KEY")
 
-index = faiss.read_index("models/campuscycle_faiss.index")
+    if not api_key:
+        raise ValueError("Gemini API key is not configured.")
 
-with open("models/rag_chunks.json", "r", encoding="utf-8") as file:
-    chunks = json.load(file)
+    client = genai.Client(api_key=api_key)
+
+    embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    index_path = BASE_DIR / "models" / "campuscycle_faiss.index"
+    chunks_path = BASE_DIR / "models" / "rag_chunks.json"
+
+    index = faiss.read_index(str(index_path))
+
+    with open(chunks_path, "r", encoding="utf-8") as file:
+        chunks = json.load(file)
+
+    return client, embedding_model, index, chunks
 
 
 def ask_question(question):
@@ -33,41 +47,45 @@ def ask_question(question):
     if not question:
         return "Please enter a question."
 
-    question_embedding = embedding_model.encode(
-        [question]
-    ).astype("float32")
+    try:
 
-    distances, indices = index.search(
-        question_embedding, 5
-    )
+        client, embedding_model, index, chunks = load_rag_resources()
 
-    retrieved_context = []
+        question_embedding = embedding_model.encode(
+            [question]
+        ).astype("float32")
 
-    for position, chunk_index in enumerate(indices[0]):
-
-        if chunk_index < 0 or chunk_index >= len(chunks):
-            continue
-
-        chunk = chunks[chunk_index]
-
-        chunk_text = chunk.get("text", "").strip()
-
-        if not chunk_text:
-            continue
-
-        retrieved_context.append(
-            {
-                "source": chunk.get("source", "Unknown source"),
-                "page": chunk.get("page", "Unknown"),
-                "text": chunk_text
-            }
+        distances, indices = index.search(
+            question_embedding, 5
         )
 
-    context = ""
+        retrieved_context = []
 
-    for number, chunk in enumerate(retrieved_context, start=1):
+        for position, chunk_index in enumerate(indices[0]):
 
-        context += f"""
+            if chunk_index < 0 or chunk_index >= len(chunks):
+                continue
+
+            chunk = chunks[chunk_index]
+
+            chunk_text = chunk.get("text", "").strip()
+
+            if not chunk_text:
+                continue
+
+            retrieved_context.append(
+                {
+                    "source": chunk.get("source", "Unknown source"),
+                    "page": chunk.get("page", "Unknown"),
+                    "text": chunk_text
+                }
+            )
+
+        context = ""
+
+        for number, chunk in enumerate(retrieved_context, start=1):
+
+            context += f"""
 RESEARCH PASSAGE {number}
 
 Document: {chunk["source"]}
@@ -79,7 +97,7 @@ Content:
 --------------------------------
 """
 
-    prompt = f"""
+        prompt = f"""
 You are CampusCycle AI, an intelligent bicycle-sharing,
 cycling infrastructure and mobility planning assistant.
 
@@ -170,8 +188,6 @@ USER QUESTION:
 
 Prepare a clear, natural and useful answer.
 """
-
-    try:
 
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
