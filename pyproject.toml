@@ -3,6 +3,18 @@
 name = "campuscycle-api"
 version = "1.0.0"
 requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "pydantic",
+    "pandas",
+    "numpy",
+    "scikit-learn",
+    "joblib",
+    "python-dotenv",
+    "sentence-transformers",
+    "faiss-cpu",
+    "google-genai"
+]
 
 [tool.vercel]
 entrypoint = "backend.main:app"
